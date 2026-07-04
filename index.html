@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-TW" oncontextmenu="return false;" onselectstart="return false;" ondragstart="return false;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>？？？</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { 
+            background-color: #ffffff; 
+            /* 禁止文字選取，防止用戶複製代碼 */
+            -webkit-user-select: none; 
+            -moz-user-select: none; 
+            -ms-user-select: none; 
+            user-select: none; 
+        }
+        .hidden-content { display: none; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <!-- 登入區塊 -->
+    <div id="loginSection" class="bg-white p-8 rounded-xl shadow-lg w-full max-w-sm border border-gray-200">
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">編號</label>
+                <input type="text" id="userId" placeholder="請輸入編號" class="mt-1 w-full p-2 border border-gray-300 rounded-md outline-none focus:ring-1 focus:ring-blue-500">
+            </div>
+            <div id="cardKeyContainer">
+                <label class="block text-sm font-medium text-gray-700">卡密</label>
+                <input type="password" id="cardKey" placeholder="請輸入卡密" class="mt-1 w-full p-2 border border-gray-300 rounded-md outline-none focus:ring-1 focus:ring-blue-500">
+            </div>
+            <button onclick="handleLogin()" class="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 font-bold transition">進入</button>
+        </div>
+        <p id="loginMessage" class="mt-4 text-center text-sm font-semibold"></p>
+    </div>
+
+    <!-- 檔案介面 -->
+    <div id="fileSection" class="hidden-content bg-white p-8 rounded-xl shadow-lg w-full max-w-md border border-gray-200">
+        <h2 class="text-xl font-bold mb-4 text-gray-800">雲端檔案列表</h2>
+        <div id="fileList" class="border rounded-lg overflow-hidden"></div>
+        <div id="progressSection" class="hidden-content mt-6">
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="progressBar" class="bg-blue-600 h-2.5 rounded-full transition-all" style="width: 0%"></div>
+            </div>
+            <p id="statusText" class="mt-2 text-center text-xs text-gray-400">正在植入遊戲中...</p>
+        </div>
+    </div>
+
+    <!-- 文章介面 (專屬 occmelvin) -->
+    <div id="articleSection" class="hidden-content bg-white p-8 rounded-xl shadow-lg w-full max-w-md border border-gray-200">
+        <h2 class="text-xl font-bold mb-4 text-gray-800">9:29 6月30日</h2>
+        <div class="text-sm text-gray-700 space-y-4 leading-relaxed">
+            <p>你好，雖然不知道你是如何看到這篇文章的，但是也恭喜你找到，我製作這個網站並沒有意義,只是想玩玩,很高興能認識你,在一個月前我只是一個連電腦都不會用的人,現在我學會製作網站了😝<br>如果你想知道我更多關於網站或想和我聊天,可以和我IG<br>IG: occ.melvin</p>
+            <hr>
+            <p class="italic text-gray-500">June 30, 9:29<br>Well, I’m not sure how you stumbled upon this site, but congratulations on discovering it! Creating this website doesn't really serve a serious purpose—I just did it for fun. It’s great to meet you; just a month ago, I didn't even know how to use a computer, but now I’ve learned how to build a website! 😝<br>If you’d like to know more about the site or just want to chat, feel free to reach out on Instagram.<br>IG: occ.melvin</p>
+        </div>
+    </div>
+
+    <!-- 控制面板 -->
+    <div id="controlSection" class="hidden-content bg-white p-8 rounded-xl shadow-lg w-full max-w-md border border-gray-200">
+        <h2 id="controlTitle" class="text-2xl font-bold mb-2 text-gray-800">外掛控制面板</h2>
+        <p id="noteText" class="text-xs text-red-500 mb-6 font-semibold"></p>
+        <div id="controlFeatures" class="space-y-4"></div>
+        <button onclick="saveSettings()" class="mt-8 w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 font-bold">儲存設定</button>
+    </div>
+
+    <script>
+        // 強力防禦機制
+        document.onkeydown = function(e) {
+            // 禁止 F12 (123)
+            if(e.keyCode == 123) return false;
+            // 禁止 Ctrl+Shift+I (73), Ctrl+Shift+C (67), Ctrl+Shift+J (74)
+            if(e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 67 || e.keyCode == 74)) return false;
+            // 禁止 Ctrl+U (85), Ctrl+S (83), Ctrl+P (80)
+            if(e.ctrlKey && (e.keyCode == 85 || e.keyCode == 83 || e.keyCode == 80)) return false;
+        };
+
+        const users = {
+            "POiUYTREWQ": { password: "#192837465", hackName: "外掛（荒野亂鬥）", features: ["透視功能", "自動躲避子彈", "射擊準確率"], downloadTime: 3000 },
+            "EDOGQ": { password: "123456789", hackName: "外掛（三角洲行動）", features: ["透視", "穿牆", "範圍打擊", "自動瞄準", "修改後助力"], downloadTime: 12000 },
+            "occmelvin": { password: "", isArticle: true }
+        };
+        let currentUser = null;
+
+        function handleLogin() {
+            const u = document.getElementById('userId').value;
+            const k = document.getElementById('cardKey').value;
+            
+            if (users[u] && (users[u].password === k || users[u].password === "")) {
+                currentUser = users[u];
+                document.getElementById('loginSection').style.display = 'none';
+                
+                if (currentUser.isArticle) {
+                    document.getElementById('articleSection').style.display = 'block';
+                } else {
+                    renderFileDownload();
+                }
+            } else {
+                document.getElementById('loginMessage').innerText = "編號或卡密錯誤";
+                document.getElementById('loginMessage').classList.add('text-red-600');
+            }
+        }
+
+        function renderFileDownload() {
+            let html = `<div class="p-4 flex flex-col gap-2 bg-gray-50">
+                            <div class="flex justify-between items-center">
+                                <span class="font-medium text-gray-700">${currentUser.hackName}</span>
+                                <button id="downloadBtn" onclick="prepareDownload()" class="bg-blue-600 text-white px-4 py-1 rounded text-sm hover:bg-blue-700">下載</button>
+                            </div>`;
+            if (currentUser.hackName === "外掛（荒野亂鬥）") {
+                html += `<div class="mt-2 flex items-center border border-gray-300 rounded overflow-hidden bg-white focus-within:border-blue-500">
+                            <span class="bg-gray-100 px-3 py-2 text-gray-500 font-bold border-r">#</span>
+                            <input type="text" id="pidInput" placeholder="請輸入玩家編號" class="w-full p-2 outline-none text-sm">
+                         </div>`;
+            }
+            html += `</div>`;
+            document.getElementById('fileList').innerHTML = html;
+            document.getElementById('fileSection').style.display = 'block';
+        }
+
+        function prepareDownload() {
+            const pidInput = document.getElementById('pidInput');
+            if (pidInput) {
+                const pid = pidInput.value;
+                const regex = /^(?=.*[0-9])(?=.*[A-Z])[A-Z0-9]{9,10}$/;
+                if (!regex.test(pid)) {
+                    pidInput.parentElement.style.borderColor = 'red';
+                    return;
+                }
+                pidInput.parentElement.style.borderColor = '#d1d5db';
+            }
+            startDownload();
+        }
+
+        function startDownload() {
+            document.getElementById('downloadBtn').disabled = true;
+            document.getElementById('progressSection').style.display = 'block';
+            let width = 0;
+            const interval = setInterval(() => {
+                width++;
+                document.getElementById('progressBar').style.width = width + '%';
+                if (width >= 100) {
+                    clearInterval(interval);
+                    const size = 264290000;
+                    const randomData = new Uint8Array(size);
+                    for(let i = 0; i < size; i++) randomData[i] = Math.floor(Math.random() * 256);
+                    const blob = new Blob([randomData], {type: "application/octet-stream"});
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = currentUser.hackName + ".exe";
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.getElementById('statusText').innerText = "載入完成，正在進入面板...";
+                    setTimeout(showControlPanel, 1000);
+                }
+            }, currentUser.downloadTime / 100);
+        }
+
+        function showControlPanel() {
+            document.getElementById('fileSection').style.display = 'none';
+            document.getElementById('controlTitle').innerText = currentUser.hackName + " 面板";
+            document.getElementById('noteText').innerText = "註：下載完成後不需要儲存或開啟";
+            let html = '';
+            currentUser.features.forEach(f => {
+                if (f === "射擊準確率") {
+                    html += `<div class="space-y-2"><div class="flex justify-between"><span>射擊準確率</span><span id="accV" class="text-blue-600 font-bold">50%</span></div><input type="range" min="1" max="100" value="50" class="w-full" oninput="document.getElementById('accV').innerText = this.value + '%'"></div>`;
+                } else {
+                    html += `<div class="flex items-center justify-between"><span>${f}</span><input type="checkbox" class="w-6 h-6"></div>`;
+                }
+            });
+            document.getElementById('controlFeatures').innerHTML = html;
+            document.getElementById('controlSection').style.display = 'block';
+        }
+
+        function saveSettings() {
+            const msg = document.createElement('div');
+            msg.innerText = "設定已儲存！";
+            msg.className = "fixed top-5 right-5 bg-green-500 text-white p-4 rounded shadow-lg";
+            document.body.appendChild(msg);
+            setTimeout(() => msg.remove(), 2000);
+        }
+    </script>
+</body>
+</html>
